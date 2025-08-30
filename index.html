@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Org Chart Lookup Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            line-height: 1.4;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: #ffffff;
+            padding: 16px 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(100, 116, 139, 0.1);
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        h1 {
+            color: #0f172a;
+            font-size: 24px;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #475569;
+            font-size: 14px;
+        }
+        
+        .controls {
+            background: #ffffff;
+            padding: 14px 16px;
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(100, 116, 139, 0.1);
+            margin-bottom: 16px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.15s;
+            background: #ffffff;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+        
+        .filter-box select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+            background: #ffffff;
+        }
+        
+        .stats {
+            background: #e0f2fe;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #0369a1;
+            font-size: 13px;
+        }
+        
+        .data-source {
+            background: #e0f7fa;
+            border: 1px solid #b2ebf2;
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #006064;
+        }
+        
+        .table-container {
+            background: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(100, 116, 139, 0.1);
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: #f8fafc;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 700;
+            color: #1e293b;
+            border-bottom: 1px solid #cbd5e1;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        th:hover {
+            background: #f1f5f9;
+        }
+        
+        th.sortable::after {
+            content: ' ↕';
+            color: #64748b;
+            font-size: 11px;
+        }
+        
+        th.sort-asc::after {
+            content: ' ↑';
+            color: #2563eb;
+        }
+        
+        th.sort-desc::after {
+            content: ' ↓';
+            color: #2563eb;
+        }
+        
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+        }
+        
+        tr:hover {
+            background: #f8fafc;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 24px;
+            color: #475569;
+            font-style: italic;
+            font-size: 14px;
+        }
+        
+        .report-count {
+            font-weight: 700;
+            color: #1d4ed8;
+        }
+        
+        .manager-name {
+            color: #2563eb;
+            font-weight: 600;
+        }
+        
+        .expandable-name {
+            color: #2563eb;
+            cursor: pointer;
+            font-weight: 600;
+            position: relative;
+        }
+        
+        .expandable-name:hover {
+            color: #1d4ed8;
+        }
+        
+        .expandable-name::before {
+            content: '▶';
+            font-size: 9px;
+            margin-right: 4px;
+            color: #64748b;
+            transition: transform 0.15s;
+        }
+        
+        .expandable-name.expanded::before {
+            transform: rotate(90deg);
+            color: #2563eb;
+        }
+        
+        .reports-section {
+            background: #f8fafc;
+            border-top: 1px solid #cbd5e1;
+        }
+        
+        .reports-content {
+            padding: 12px;
+        }
+        
+        .person-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            padding: 10px 12px;
+            transition: all 0.15s;
+        }
+        
+        .person-card:hover {
+            border-color: #94a3b8;
+            box-shadow: 0 1px 4px rgba(100, 116, 139, 0.15);
+        }
+        
+        .person-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        
+        .person-name {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 14px;
+        }
+        
+        .person-stats {
+            font-size: 12px;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+        
+        .person-department {
+            color: #475569;
+            font-size: 12px;
+            margin-bottom: 0;
+        }
+        
+        .nested-reports {
+            margin-left: 16px;
+            border-left: 2px solid #a5b4fc;
+            padding-left: 12px;
+            margin-top: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            .search-box {
+                min-width: 100%;
+            }
+            
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            
+            thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+            
+            tr {
+                border: 1px solid #e5e7eb;
+                margin-bottom: 10px;
+                border-radius: 8px;
+                background: white;
+            }
+            
+            td {
+                border: none;
+                position: relative;
+                padding-left: 50%;
+            }
+            
+            td:before {
+                content: attr(data-label) ": ";
+                position: absolute;
+                left: 16px;
+                width: 45%;
+                padding-right: 10px;
+                white-space: nowrap;
+                font-weight: 600;
+                color: #374151;
+            }
+            
+            .reports-section {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Company Directory</h1>
+            <p class="subtitle">Searchable employee directory and reporting structure</p>
+        </div>
+        
+        <div class="data-source">
+            <strong>📊 Data Source:</strong> Currently using sample data. To connect your Google Sheet, publish it to web and update the SHEET_URL variable in the code.
+        </div>
+        
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search by name, department, or manager...">
+            </div>
+            <div class="filter-box">
+                <select id="departmentFilter">
+                    <option value="">All Departments</option>
+                </select>
+            </div>
+            <div class="stats" id="stats">
+                Loading...
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <table id="employeeTable">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-column="name">Employee Name</th>
+                        <th class="sortable" data-column="department">Department</th>
+                        <th class="sortable" data-column="manager">Manager</th>
+                        <th class="sortable" data-column="directReports">Direct Reports</th>
+                        <th class="sortable" data-column="totalReports">Total Reports</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Configuration - Replace this URL with your published Google Sheet CSV URL
+        const SHEET_URL = null; // Set to your Google Sheets CSV URL when ready
+        
+        // Sample data for demonstration - 100 employees with full C-suite
+        const SAMPLE_DATA = [
+            // President
+            { name: "Alexandra Johnson", department: "Executive", manager: "" },
+            
+            // C-Suite reporting to President
+            { name: "Michael Chen", department: "Engineering", manager: "Alexandra Johnson" },
+            { name: "Sarah Williams", department: "Sales", manager: "Alexandra Johnson" },
+            { name: "David Rodriguez", department: "Marketing", manager: "Alexandra Johnson" },
+            { name: "Jennifer Kim", department: "Finance", manager: "Alexandra Johnson" },
+            { name: "Robert Zhang", department: "Operations", manager: "Alexandra Johnson" },
+            { name: "Lisa Thompson", department: "HR", manager: "Alexandra Johnson" },
+            { name: "James Park", department: "Product", manager: "Alexandra Johnson" },
+            
+            // Engineering Organization
+            { name: "Emma Davis", department: "Engineering", manager: "Michael Chen" },
+            { name: "Ryan Miller", department: "Engineering", manager: "Michael Chen" },
+            { name: "Sophie Anderson", department: "Engineering", manager: "Michael Chen" },
+            { name: "Alex Wilson", department: "Engineering", manager: "Emma Davis" },
+            { name: "Maya Patel", department: "Engineering", manager: "Emma Davis" },
+            { name: "Connor Lee", department: "Engineering", manager: "Emma Davis" },
+            { name: "Zoe Garcia", department: "Engineering", manager: "Emma Davis" },
+            { name: "Jake Martinez", department: "Engineering", manager: "Ryan Miller" },
+            { name: "Aria Brown", department: "Engineering", manager: "Ryan Miller" },
+            { name: "Tyler Johnson", department: "Engineering", manager: "Ryan Miller" },
+            { name: "Mia Taylor", department: "Engineering", manager: "Sophie Anderson" },
+            { name: "Lucas White", department: "Engineering", manager: "Sophie Anderson" },
+            { name: "Chloe Davis", department: "Engineering", manager: "Sophie Anderson" },
+            { name: "Noah Wilson", department: "Engineering", manager: "Alex Wilson" },
+            { name: "Ella Thompson", department: "Engineering", manager: "Alex Wilson" },
+            { name: "Oliver Chen", department: "Engineering", manager: "Maya Patel" },
+            { name: "Ava Rodriguez", department: "Engineering", manager: "Maya Patel" },
+            { name: "Liam Park", department: "Engineering", manager: "Connor Lee" },
+            { name: "Isabella Wong", department: "Engineering", manager: "Connor Lee" },
+            { name: "Ethan Lee", department: "Engineering", manager: "Zoe Garcia" },
+            { name: "Charlotte Chen", department: "Engineering", manager: "Zoe Garcia" },
+            
+            // Sales Organization
+            { name: "Mark Thompson", department: "Sales", manager: "Sarah Williams" },
+            { name: "Rachel Martinez", department: "Sales", manager: "Sarah Williams" },
+            { name: "Kevin Liu", department: "Sales", manager: "Sarah Williams" },
+            { name: "Amanda Foster", department: "Sales", manager: "Mark Thompson" },
+            { name: "Chris Lee", department: "Sales", manager: "Mark Thompson" },
+            { name: "Jessica Wong", department: "Sales", manager: "Mark Thompson" },
+            { name: "Brian Kim", department: "Sales", manager: "Rachel Martinez" },
+            { name: "Nicole Davis", department: "Sales", manager: "Rachel Martinez" },
+            { name: "Daniel Park", department: "Sales", manager: "Rachel Martinez" },
+            { name: "Samantha Miller", department: "Sales", manager: "Kevin Liu" },
+            { name: "Anthony Chen", department: "Sales", manager: "Kevin Liu" },
+            { name: "Lauren Garcia", department: "Sales", manager: "Amanda Foster" },
+            { name: "Matthew Johnson", department: "Sales", manager: "Amanda Foster" },
+            { name: "Stephanie Wilson", department: "Sales", manager: "Chris Lee" },
+            { name: "Jordan Brown", department: "Sales", manager: "Chris Lee" },
+            { name: "Taylor Davis", department: "Sales", manager: "Jessica Wong" },
+            { name: "Morgan Wilson", department: "Sales", manager: "Jessica Wong" },
+            
+            // Marketing Organization
+            { name: "Emily Rodriguez", department: "Marketing", manager: "David Rodriguez" },
+            { name: "Tom Wilson", department: "Marketing", manager: "David Rodriguez" },
+            { name: "Grace Kim", department: "Marketing", manager: "Emily Rodriguez" },
+            { name: "Nathan Lee", department: "Marketing", manager: "Emily Rodriguez" },
+            { name: "Isabella Chen", department: "Marketing", manager: "Emily Rodriguez" },
+            { name: "Ethan Davis", department: "Marketing", manager: "Tom Wilson" },
+            { name: "Olivia Martinez", department: "Marketing", manager: "Tom Wilson" },
+            { name: "Mason Garcia", department: "Marketing", manager: "Grace Kim" },
+            { name: "Lily Thompson", department: "Marketing", manager: "Grace Kim" },
+            { name: "Sebastian Park", department: "Marketing", manager: "Nathan Lee" },
+            { name: "Violet Wong", department: "Marketing", manager: "Nathan Lee" },
+            
+            // Product Organization
+            { name: "Andrew Kim", department: "Product", manager: "James Park" },
+            { name: "Victoria Zhang", department: "Product", manager: "James Park" },
+            { name: "Justin Lee", department: "Product", manager: "Andrew Kim" },
+            { name: "Hannah Wilson", department: "Product", manager: "Andrew Kim" },
+            { name: "Brandon Chen", department: "Product", manager: "Victoria Zhang" },
+            { name: "Natalie Rodriguez", department: "Product", manager: "Victoria Zhang" },
+            { name: "Cameron Davis", department: "Product", manager: "Justin Lee" },
+            { name: "Leah Martinez", department: "Product", manager: "Justin Lee" },
+            { name: "Austin Garcia", department: "Product", manager: "Hannah Wilson" },
+            { name: "Hazel Thompson", department: "Product", manager: "Hannah Wilson" },
+            
+            // Finance Organization
+            { name: "Steven Park", department: "Finance", manager: "Jennifer Kim" },
+            { name: "Michelle Wong", department: "Finance", manager: "Jennifer Kim" },
+            { name: "Derek Thompson", department: "Finance", manager: "Steven Park" },
+            { name: "Kimberly Lee", department: "Finance", manager: "Steven Park" },
+            { name: "Jason Chen", department: "Finance", manager: "Michelle Wong" },
+            { name: "Taylor Garcia", department: "Finance", manager: "Michelle Wong" },
+            { name: "Morgan Wilson", department: "Finance", manager: "Derek Thompson" },
+            { name: "Sydney Davis", department: "Finance", manager: "Derek Thompson" },
+            { name: "Parker Martinez", department: "Finance", manager: "Kimberly Lee" },
+            { name: "River Kim", department: "Finance", manager: "Kimberly Lee" },
+            
+            // HR Organization
+            { name: "Patricia Brown", department: "HR", manager: "Lisa Thompson" },
+            { name: "Charles Martinez", department: "HR", manager: "Lisa Thompson" },
+            { name: "Allison Kim", department: "HR", manager: "Patricia Brown" },
+            { name: "Gregory Lee", department: "HR", manager: "Patricia Brown" },
+            { name: "Vanessa Chen", department: "HR", manager: "Charles Martinez" },
+            { name: "Timothy Rodriguez", department: "HR", manager: "Charles Martinez" },
+            { name: "Monica Wilson", department: "HR", manager: "Allison Kim" },
+            { name: "Aaron Davis", department: "HR", manager: "Allison Kim" },
+            { name: "Savannah Garcia", department: "HR", manager: "Gregory Lee" },
+            { name: "Kai Park", department: "HR", manager: "Gregory Lee" },
+            
+            // Operations Organization
+            { name: "Katherine Garcia", department: "Operations", manager: "Robert Zhang" },
+            { name: "Benjamin Park", department: "Operations", manager: "Robert Zhang" },
+            { name: "Courtney Thompson", department: "Operations", manager: "Katherine Garcia" },
+            { name: "Nicholas Wong", department: "Operations", manager: "Katherine Garcia" },
+            { name: "Rebecca Lee", department: "Operations", manager: "Benjamin Park" },
+            { name: "Adam Chen", department: "Operations", manager: "Benjamin Park" },
+            { name: "Brooke Martinez", department: "Operations", manager: "Courtney Thompson" },
+            { name: "Ian Rodriguez", department: "Operations", manager: "Courtney Thompson" },
+            { name: "Paige Wilson", department: "Operations", manager: "Nicholas Wong" },
+            { name: "Cole Davis", department: "Operations", manager: "Nicholas Wong" },
+            { name: "Quinn Thompson", department: "Operations", manager: "Rebecca Lee" },
+            { name: "Sage Wong", department: "Operations", manager: "Rebecca Lee" },
+            
+            // Additional Individual Contributors
+            { name: "Tiffany Kim", department: "Engineering", manager: "Jake Martinez" },
+            { name: "Hunter Garcia", department: "Engineering", manager: "Aria Brown" },
+            { name: "Destiny Park", department: "Engineering", manager: "Tyler Johnson" },
+            { name: "Blake Thompson", department: "Engineering", manager: "Mia Taylor" },
+            { name: "Sierra Wong", department: "Sales", manager: "Brian Kim" },
+            { name: "Phoenix Lee", department: "Sales", manager: "Nicole Davis" },
+            { name: "Skylar Chen", department: "Sales", manager: "Daniel Park" },
+            { name: "River Rodriguez", department: "Sales", manager: "Samantha Miller" },
+            { name: "Rowan Davis", department: "Marketing", manager: "Isabella Chen" },
+            { name: "Quinn Garcia", department: "Marketing", manager: "Ethan Davis" },
+            { name: "Avery Park", department: "Product", manager: "Brandon Chen" },
+            { name: "Casey Thompson", department: "Product", manager: "Natalie Rodriguez" },
+            { name: "Drew Wong", department: "Finance", manager: "Jason Chen" },
+            { name: "Riley Lee", department: "Finance", manager: "Taylor Garcia" }
+        ];
+        
+        let employees = [];
+        let filteredEmployees = [];
+        let currentSort = { column: null, direction: 'asc' };
+        let expandedEmployees = new Set(); // Track which employees are expanded
+        
+        // Load data from Google Sheets or use sample data
+        async function loadData() {
+            try {
+                if (SHEET_URL) {
+                    const response = await fetch(SHEET_URL);
+                    const csvText = await response.text();
+                    employees = parseCSV(csvText);
+                } else {
+                    employees = SAMPLE_DATA;
+                }
+                
+                processEmployeeData();
+                populateDepartmentFilter();
+                updateDisplay();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                employees = SAMPLE_DATA;
+                processEmployeeData();
+                populateDepartmentFilter();
+                updateDisplay();
+            }
+        }
+        
+        // Simple CSV parser
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g, ''));
+            
+            return lines.slice(1).map(line => {
+                const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
+                const employee = {};
+                headers.forEach((header, index) => {
+                    const key = header.replace(/\s+/g, '').replace('employeename', 'name').replace('managername', 'manager');
+                    employee[key] = values[index] || '';
+                });
+                return employee;
+            }).filter(emp => emp.name); // Filter out empty rows
+        }
+        
+        // Calculate direct and total reports for each employee
+        function processEmployeeData() {
+            employees.forEach(employee => {
+                employee.directReports = 0;
+                employee.totalReports = 0;
+            });
+            
+            // Calculate direct reports
+            employees.forEach(employee => {
+                if (employee.manager) {
+                    const manager = employees.find(emp => emp.name === employee.manager);
+                    if (manager) {
+                        manager.directReports++;
+                    }
+                }
+            });
+            
+            // Calculate total reports (recursive)
+            function calculateTotalReports(employeeName, visited = new Set()) {
+                if (visited.has(employeeName)) return 0; // Prevent infinite loops
+                visited.add(employeeName);
+                
+                const directReports = employees.filter(emp => emp.manager === employeeName);
+                let total = directReports.length;
+                
+                directReports.forEach(report => {
+                    total += calculateTotalReports(report.name, new Set(visited));
+                });
+                
+                return total;
+            }
+            
+            employees.forEach(employee => {
+                employee.totalReports = calculateTotalReports(employee.name);
+            });
+        }
+        
+        // Populate department filter dropdown
+        function populateDepartmentFilter() {
+            const departments = [...new Set(employees.map(emp => emp.department))].sort();
+            const select = document.getElementById('departmentFilter');
+            
+            select.innerHTML = '<option value="">All Departments</option>';
+            departments.forEach(dept => {
+                if (dept) {
+                    const option = document.createElement('option');
+                    option.value = dept;
+                    option.textContent = dept;
+                    select.appendChild(option);
+                }
+            });
+        }
+        
+        // Filter and search functionality
+        function filterEmployees() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const selectedDept = document.getElementById('departmentFilter').value;
+            
+            filteredEmployees = employees.filter(employee => {
+                const matchesSearch = !searchTerm || 
+                    employee.name.toLowerCase().includes(searchTerm) ||
+                    employee.department.toLowerCase().includes(searchTerm) ||
+                    (employee.manager && employee.manager.toLowerCase().includes(searchTerm));
+                
+                const matchesDept = !selectedDept || employee.department === selectedDept;
+                
+                return matchesSearch && matchesDept;
+            });
+            
+            if (currentSort.column) {
+                sortEmployees(currentSort.column, currentSort.direction);
+            }
+            
+            renderTable();
+            updateStats();
+        }
+        
+        // Sort functionality
+        function sortEmployees(column, direction) {
+            filteredEmployees.sort((a, b) => {
+                let aVal = a[column];
+                let bVal = b[column];
+                
+                // Handle numeric columns
+                if (column === 'directReports' || column === 'totalReports') {
+                    aVal = Number(aVal);
+                    bVal = Number(bVal);
+                } else {
+                    aVal = String(aVal || '').toLowerCase();
+                    bVal = String(bVal || '').toLowerCase();
+                }
+                
+                if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+                if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+        
+        // Render the table
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            
+            if (filteredEmployees.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="no-results">No employees found matching your search criteria</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filteredEmployees.map(employee => {
+                const hasReports = employee.directReports > 0;
+                const nameClass = hasReports ? 'expandable-name' : '';
+                const isExpanded = expandedEmployees.has(employee.name);
+                const expandedClass = isExpanded ? 'expanded' : '';
+                
+                let html = `
+                    <tr>
+                        <td data-label="Employee Name">
+                            <span class="${nameClass} ${expandedClass}" ${hasReports ? `onclick="toggleEmployee('${employee.name}')"` : ''}>
+                                ${employee.name}
+                            </span>
+                        </td>
+                        <td data-label="Department">${employee.department}</td>
+                        <td data-label="Manager"><span class="manager-name">${employee.manager || '—'}</span></td>
+                        <td data-label="Direct Reports"><span class="report-count">${employee.directReports}</span></td>
+                        <td data-label="Total Reports"><span class="report-count">${employee.totalReports}</span></td>
+                    </tr>
+                `;
+                
+                // Add expandable reports section if employee has direct reports and is expanded
+                if (hasReports && isExpanded) {
+                    html += `
+                        <tr class="reports-section">
+                            <td colspan="5">
+                                <div class="reports-content">
+                                    ${renderPersonHierarchy(employee.name, 0)}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
+                
+                return html;
+            }).join('');
+        }
+        
+        // Render a person's hierarchy recursively
+        function renderPersonHierarchy(managerName, level) {
+            const directReports = employees.filter(emp => emp.manager === managerName);
+            
+            return directReports.map(person => {
+                const hasReports = person.directReports > 0;
+                const isExpanded = expandedEmployees.has(person.name);
+                const expandedClass = isExpanded ? 'expanded' : '';
+                
+                return `
+                    <div class="person-card" style="margin-left: ${level * 20}px;">
+                        <div class="person-header">
+                            <div class="person-name">
+                                <span class="${hasReports ? 'expandable-name' : ''} ${expandedClass}" 
+                                      ${hasReports ? `onclick="toggleEmployee('${person.name}')"` : ''}>
+                                    ${person.name}
+                                </span>
+                            </div>
+                            <div class="person-stats">
+                                ${person.directReports > 0 ? `${person.directReports} direct` : ''}
+                                ${person.totalReports > 0 ? ` • ${person.totalReports} total` : ''}
+                            </div>
+                        </div>
+                        <div class="person-department">${person.department}</div>
+                        ${hasReports && isExpanded ? `
+                            <div class="nested-reports">
+                                ${renderPersonHierarchy(person.name, level + 1)}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Toggle employee expansion
+        function toggleEmployee(employeeName) {
+            if (expandedEmployees.has(employeeName)) {
+                // Close this employee and all their descendants
+                closeEmployeeAndDescendants(employeeName);
+            } else {
+                // Open this employee
+                expandedEmployees.add(employeeName);
+            }
+            
+            renderTable(); // Re-render to show/hide the expanded sections
+        }
+        
+        // Close an employee and all their descendants recursively
+        function closeEmployeeAndDescendants(employeeName) {
+            expandedEmployees.delete(employeeName);
+            
+            // Find all descendants and close them too
+            const directReports = employees.filter(emp => emp.manager === employeeName);
+            directReports.forEach(report => {
+                closeEmployeeAndDescendants(report.name);
+            });
+        }
+        
+        // Handle table sorting
+        function handleSort(column) {
+            if (currentSort.column === column) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.column = column;
+                currentSort.direction = 'asc';
+            }
+            
+            // Update header styling
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+            
+            const currentHeader = document.querySelector(`th[data-column="${column}"]`);
+            currentHeader.classList.add(`sort-${currentSort.direction}`);
+            
+            sortEmployees(column, currentSort.direction);
+            renderTable();
+        }
+        
+        // Update statistics
+        function updateStats() {
+            const stats = document.getElementById('stats');
+            const total = employees.length;
+            const showing = filteredEmployees.length;
+            
+            stats.textContent = `Showing ${showing} of ${total} employees`;
+        }
+        
+        // Initialize the application
+        function init() {
+            loadData();
+            
+            // Add event listeners
+            document.getElementById('searchInput').addEventListener('input', filterEmployees);
+            document.getElementById('departmentFilter').addEventListener('change', filterEmployees);
+            
+            // Add sort listeners to table headers
+            document.querySelectorAll('th.sortable').forEach(th => {
+                th.addEventListener('click', () => handleSort(th.dataset.column));
+            });
+        }
+        
+        // Update display (called after data processing)
+        function updateDisplay() {
+            filteredEmployees = [...employees];
+            renderTable();
+            updateStats();
+        }
+        
+        // Start the application when page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
